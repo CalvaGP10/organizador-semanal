@@ -44,7 +44,7 @@ const CODE_KINDS = {
 async function issueCode(kind, user, { force = false } = {}) {
   const { table, send } = CODE_KINDS[kind];
   const now = Date.now();
-  const existing = db.prepare(`SELECT sent_at FROM ${table} WHERE user_id = ?`).get(user.id);
+  const existing = await db.get(`SELECT sent_at FROM ${table} WHERE user_id = ?`, [user.id]);
   if (!force && existing && now - existing.sent_at < CODE_RESEND_SECONDS * 1000) {
     const wait = Math.ceil((CODE_RESEND_SECONDS * 1000 - (now - existing.sent_at)) / 1000);
     const err = new Error(`Aguarde ${wait}s para pedir um novo código.`);
@@ -52,19 +52,20 @@ async function issueCode(kind, user, { force = false } = {}) {
     throw err;
   }
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
-  db.prepare(
+  await db.run(
     `INSERT INTO ${table} (user_id, code_hash, expires_at, attempts, sent_at)
      VALUES (?, ?, ?, 0, ?)
      ON CONFLICT(user_id) DO UPDATE SET code_hash = excluded.code_hash,
        expires_at = excluded.expires_at, attempts = 0, sent_at = excluded.sent_at`,
-  ).run(user.id, sha256(code), now + CODE_MINUTES * 60 * 1000, now);
+    [user.id, sha256(code), now + CODE_MINUTES * 60 * 1000, now],
+  );
   await send(user.email, user.name, code);
 }
 
 /** Confere um código digitado; se estiver certo, apaga o código (uso único). */
-function consumeCode(kind, userId, code) {
+async function consumeCode(kind, userId, code) {
   const { table } = CODE_KINDS[kind];
-  const row = db.prepare(`SELECT * FROM ${table} WHERE user_id = ?`).get(userId);
+  const row = await db.get(`SELECT * FROM ${table} WHERE user_id = ?`, [userId]);
   if (!row) return { ok: false, message: "Nenhum código ativo. Peça um novo código." };
   if (Date.now() > row.expires_at) return { ok: false, message: "Código expirado. Peça um novo código." };
   if (row.attempts >= CODE_MAX_ATTEMPTS)
@@ -73,10 +74,15 @@ function consumeCode(kind, userId, code) {
   const given = Buffer.from(sha256(String(code || "").trim()));
   const expected = Buffer.from(row.code_hash);
   if (!crypto.timingSafeEqual(given, expected)) {
-    db.prepare(`UPDATE ${table} SET attempts = attempts + 1 WHERE user_id = ?`).run(userId);
+    await db.run(`UPDATE ${table} SET attempts = attempts + 1 WHERE user_id = ?`, [userId]);
     return { ok: false, message: "Código incorreto." };
   }
-  db.prepare(`DELETE FROM ${table} WHERE user_id = ?`).run(userId);
+  // Apaga só se o código ainda for este (evita usar o mesmo código duas vezes ao mesmo tempo).
+  const { changes } = await db.run(`DELETE FROM ${table} WHERE user_id = ? AND code_hash = ?`, [
+    userId,
+    row.code_hash,
+  ]);
+  if (!changes) return { ok: false, message: "Código já utilizado. Peça um novo código." };
   return { ok: true };
 }
 
@@ -84,9 +90,9 @@ export const issueVerificationCode = (user, opts) => issueCode("verify", user, o
 export const issuePasswordResetCode = (user) => issueCode("reset", user);
 
 /** Confere o código de confirmação da conta e marca o e-mail como confirmado. */
-export function checkVerificationCode(userId, code) {
-  const result = consumeCode("verify", userId, code);
-  if (result.ok) db.prepare("UPDATE users SET verified = 1 WHERE id = ?").run(userId);
+export async function checkVerificationCode(userId, code) {
+  const result = await consumeCode("verify", userId, code);
+  if (result.ok) await db.run("UPDATE users SET verified = 1 WHERE id = ?", [userId]);
   return result;
 }
 
@@ -95,23 +101,25 @@ export function checkVerificationCode(userId, code) {
  * (a pessoa provou que recebe e-mails nele) e encerra todas as sessões abertas.
  */
 export async function resetPassword(userId, code, newPassword) {
-  const result = consumeCode("reset", userId, code);
+  const result = await consumeCode("reset", userId, code);
   if (!result.ok) return result;
   const hash = await hashPassword(newPassword);
-  db.prepare("UPDATE users SET password_hash = ?, verified = 1 WHERE id = ?").run(hash, userId);
-  db.prepare("DELETE FROM sessions WHERE user_id = ?").run(userId);
-  db.prepare("DELETE FROM email_codes WHERE user_id = ?").run(userId);
+  await db.batch([
+    { sql: "UPDATE users SET password_hash = ?, verified = 1 WHERE id = ?", args: [hash, userId] },
+    { sql: "DELETE FROM sessions WHERE user_id = ?", args: [userId] },
+    { sql: "DELETE FROM email_codes WHERE user_id = ?", args: [userId] },
+  ]);
   return { ok: true };
 }
 
-export function createSession(res, userId) {
+export async function createSession(res, userId) {
   const token = crypto.randomBytes(32).toString("base64url");
   const expires = Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000;
-  db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").run(
+  await db.run("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)", [
     sha256(token),
     userId,
     expires,
-  );
+  ]);
   res.cookie(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -121,22 +129,21 @@ export function createSession(res, userId) {
   });
 }
 
-export function destroySession(req, res) {
+export async function destroySession(req, res) {
   const token = req.cookies?.[SESSION_COOKIE];
-  if (token) db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(sha256(token));
+  if (token) await db.run("DELETE FROM sessions WHERE token_hash = ?", [sha256(token)]);
   res.clearCookie(SESSION_COOKIE, { path: "/" });
 }
 
 /** Middleware: exige usuário logado e com e-mail confirmado. */
-export function requireAuth(req, res, next) {
+export async function requireAuth(req, res, next) {
   const token = req.cookies?.[SESSION_COOKIE];
   if (!token) return res.status(401).json({ error: "Faça login para continuar." });
-  const row = db
-    .prepare(
-      `SELECT u.id, u.email, u.name, u.verified, u.daily_goal_minutes, s.expires_at
-       FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`,
-    )
-    .get(sha256(token));
+  const row = await db.get(
+    `SELECT u.id, u.email, u.name, u.verified, u.daily_goal_minutes, s.expires_at
+     FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`,
+    [sha256(token)],
+  );
   if (!row || row.expires_at < Date.now() || !row.verified) {
     return res.status(401).json({ error: "Sessão expirada. Faça login novamente." });
   }
@@ -144,6 +151,6 @@ export function requireAuth(req, res, next) {
   next();
 }
 
-export function cleanupExpired() {
-  db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(Date.now());
+export async function cleanupExpired() {
+  await db.run("DELETE FROM sessions WHERE expires_at < ?", [Date.now()]);
 }

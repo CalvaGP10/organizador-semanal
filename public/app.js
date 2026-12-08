@@ -457,6 +457,15 @@ $("#chat-form").msg.addEventListener("keydown", (e) => {
 // ---------- Início ----------
 
 renderLegend();
+
+// Sem chave da IA configurada no servidor, o chat nem aparece.
+api("/api/config")
+  .then(({ aiEnabled }) => {
+    $("#chat").classList.toggle("hidden", !aiEnabled);
+    $("#layout").classList.toggle("no-ai", !aiEnabled);
+  })
+  .catch(() => {});
+
 api("/api/me")
   .then((d) => enterApp(d.user))
   .catch(() => showAuth("login"));

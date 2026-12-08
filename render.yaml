@@ -1,0 +1,31 @@
+# Configuração para publicar no Render (plano gratuito).
+# No Render: New > Blueprint > escolha este repositório. Ele vai pedir os valores abaixo.
+services:
+  - type: web
+    name: organizador-semanal
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_SECURE
+        value: "true"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      # Opcional: deixe em branco para o site funcionar sem o chat de IA.
+      - key: ANTHROPIC_API_KEY
+        sync: false
