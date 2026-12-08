@@ -3,6 +3,8 @@
 Site para montar a **grade semanal** com a ajuda de uma **IA integrada** (Claude, da Anthropic),
 com **meta diária de horas de estudo** escolhida pelo próprio usuário e **contas criadas por e-mail**.
 
+![Tela do Organizador Semanal](screenshot.png)
+
 ## Funcionalidades
 
 - **Contas por e-mail**: cadastro com nome, e-mail e senha. Um código de 6 dígitos é enviado
