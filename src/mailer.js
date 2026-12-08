@@ -16,13 +16,28 @@ if (process.env.SMTP_HOST) {
   );
 }
 
-export async function sendVerificationEmail(to, name, code) {
-  const subject = `Seu código de confirmação: ${code}`;
-  const text =
+export function sendVerificationEmail(to, name, code) {
+  return send(
+    to,
+    `Seu código de confirmação: ${code}`,
     `Olá, ${name}!\n\n` +
-    `Seu código para confirmar a conta no Organizador Semanal é: ${code}\n\n` +
-    `Ele vale por 15 minutos. Se você não criou esta conta, ignore este e-mail.`;
+      `Seu código para confirmar a conta no Organizador Semanal é: ${code}\n\n` +
+      `Ele vale por 15 minutos. Se você não criou esta conta, ignore este e-mail.`,
+  );
+}
 
+export function sendPasswordResetEmail(to, name, code) {
+  return send(
+    to,
+    `Código para redefinir sua senha: ${code}`,
+    `Olá, ${name}!\n\n` +
+      `Recebemos um pedido para redefinir a senha da sua conta no Organizador Semanal.\n` +
+      `Seu código é: ${code}\n\n` +
+      `Ele vale por 15 minutos. Se não foi você, ignore este e-mail: sua senha continua a mesma.`,
+  );
+}
+
+async function send(to, subject, text) {
   if (!transporter) {
     console.log(`\n[e-mail para ${to}] ${subject}\n`);
     return;

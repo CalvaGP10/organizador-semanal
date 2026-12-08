@@ -55,6 +55,7 @@ label.check input { width: auto; }
 .auth-card h1 { font-size: 1.5rem; margin-bottom: 0.4rem; }
 .auth-form { display: flex; flex-direction: column; gap: 0.9rem; margin-top: 1.4rem; }
 .switch { font-size: 0.9rem; text-align: center; margin: 0; }
+.forgot { font-size: 0.85rem; text-align: right; margin: -0.4rem 0 0; }
 a { color: var(--primary); }
 
 /* ---------- App ---------- */

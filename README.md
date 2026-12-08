@@ -10,6 +10,9 @@ com **meta diária de horas de estudo** escolhida pelo próprio usuário e **con
 - **Contas por e-mail**: cadastro com nome, e-mail e senha. Um código de 6 dígitos é enviado
   para o e-mail e precisa ser confirmado antes de usar o site. Senhas guardadas com hash (scrypt)
   e sessões por cookie `HttpOnly`.
+- **Esqueci minha senha**: na tela de login, a pessoa informa o e-mail e recebe um código de
+  6 dígitos (vale 15 minutos) para criar uma nova senha. Ao trocar a senha, todas as sessões
+  abertas em outros aparelhos são encerradas.
 - **Grade semanal**: atividades de segunda a domingo, com horário e categoria
   (Estudo, Trabalho, Lazer, Saúde, Outro). Clique num espaço vazio da grade para criar uma
   atividade, ou numa atividade para editar, excluir ou marcar como concluída.
@@ -50,7 +53,7 @@ Abra <http://localhost:3000>.
 ```
 src/
   server.js   rotas da API (contas, grade, meta, IA) e servidor web
-  auth.js     senhas, sessões e códigos de confirmação por e-mail
+  auth.js     senhas, sessões, códigos de confirmação e de redefinição de senha
   mailer.js   envio de e-mail (nodemailer)
   ai.js       integração com o Claude (respostas estruturadas em JSON)
   db.js       banco SQLite (arquivo em data/organizador.db)

@@ -51,7 +51,7 @@ function formatHours(min) {
 function showAuth(which) {
   $("#app").classList.add("hidden");
   $("#auth").classList.remove("hidden");
-  for (const id of ["login", "register", "verify"]) {
+  for (const id of ["login", "register", "verify", "forgot", "reset"]) {
     $(`#${id}-form`).classList.toggle("hidden", id !== which);
   }
   setAuthMsg("");
@@ -100,6 +100,59 @@ $("#verify-form").addEventListener("submit", (e) => {
   e.preventDefault();
   handleAuthForm(e.target, "/api/auth/verify");
 });
+// ---------- Esqueci minha senha ----------
+
+async function requestReset(email) {
+  await api("/api/auth/forgot", { method: "POST", body: { email } });
+  state.pendingEmail = email;
+  $("#reset-email").textContent = email;
+}
+
+$("#forgot-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector("button[type=submit]");
+  btn.disabled = true;
+  try {
+    await requestReset(e.target.email.value.trim());
+    showAuth("reset");
+    setAuthMsg("Confira sua caixa de entrada (e o spam).", true);
+  } catch (err) {
+    setAuthMsg(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$("#reset-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.password.value !== f.confirm.value) return setAuthMsg("As senhas não são iguais.");
+  const btn = f.querySelector("button[type=submit]");
+  btn.disabled = true;
+  try {
+    const data = await api("/api/auth/reset", {
+      method: "POST",
+      body: { email: state.pendingEmail, code: f.code.value, password: f.password.value },
+    });
+    f.reset();
+    await enterApp(data.user);
+  } catch (err) {
+    setAuthMsg(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$("#resend-reset").addEventListener("click", async (e) => {
+  e.preventDefault();
+  try {
+    await requestReset(state.pendingEmail);
+    setAuthMsg("Se o e-mail tiver conta, um novo código foi enviado.", true);
+  } catch (err) {
+    setAuthMsg(err.message);
+  }
+});
+
 $("#resend-code").addEventListener("click", async (e) => {
   e.preventDefault();
   try {

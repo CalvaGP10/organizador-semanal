@@ -10,6 +10,8 @@ import {
   isValidEmail,
   issueVerificationCode,
   checkVerificationCode,
+  issuePasswordResetCode,
+  resetPassword,
   createSession,
   destroySession,
   requireAuth,
@@ -184,6 +186,41 @@ app.post(
       }
       return res.json({ needsVerification: true, email });
     }
+    createSession(res, user.id);
+    res.json({ user: publicUser(user) });
+  }),
+);
+
+// Esqueci minha senha: passo 1 — envia o código por e-mail
+app.post(
+  "/api/auth/forgot",
+  asyncRoute(async (req, res) => {
+    const email = normalizeEmail(req.body.email);
+    if (!isValidEmail(email)) throw badRequest("E-mail inválido.");
+    const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
+    // Sempre responde igual, para não revelar quais e-mails têm conta.
+    if (user) {
+      try {
+        await issuePasswordResetCode(user);
+      } catch (err) {
+        if (err.status !== 429) throw err; // código recente ainda vale
+      }
+    }
+    res.json({ ok: true, email });
+  }),
+);
+
+// Esqueci minha senha: passo 2 — confere o código e salva a nova senha
+app.post(
+  "/api/auth/reset",
+  asyncRoute(async (req, res) => {
+    const email = normalizeEmail(req.body.email);
+    const password = String(req.body.password || "");
+    if (password.length < 8) throw badRequest("A senha precisa ter pelo menos 8 caracteres.");
+    const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
+    if (!user) throw badRequest("Código incorreto ou expirado. Peça um novo código.");
+    const result = await resetPassword(user.id, req.body.code, password);
+    if (!result.ok) throw badRequest(result.message);
     createSession(res, user.id);
     res.json({ user: publicUser(user) });
   }),

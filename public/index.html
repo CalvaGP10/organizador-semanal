@@ -17,8 +17,27 @@
         <h2>Entrar</h2>
         <label>E-mail <input type="email" name="email" required autocomplete="email" /></label>
         <label>Senha <input type="password" name="password" required autocomplete="current-password" /></label>
+        <p class="forgot"><a href="#" data-go="forgot">Esqueci minha senha</a></p>
         <button type="submit" class="primary">Entrar</button>
         <p class="switch">Não tem conta? <a href="#" data-go="register">Criar conta</a></p>
+      </form>
+
+      <form id="forgot-form" class="auth-form hidden">
+        <h2>Esqueci minha senha</h2>
+        <p class="muted">Digite o e-mail da sua conta. Vamos enviar um código para você criar uma nova senha.</p>
+        <label>E-mail <input type="email" name="email" required autocomplete="email" /></label>
+        <button type="submit" class="primary">Enviar código</button>
+        <p class="switch"><a href="#" data-go="login">Voltar para o login</a></p>
+      </form>
+
+      <form id="reset-form" class="auth-form hidden">
+        <h2>Criar nova senha</h2>
+        <p class="muted">Se existir uma conta com <strong id="reset-email"></strong>, enviamos um código de 6 dígitos para ela.</p>
+        <label>Código <input type="text" name="code" required inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="one-time-code" /></label>
+        <label>Nova senha (mín. 8 caracteres) <input type="password" name="password" required minlength="8" autocomplete="new-password" /></label>
+        <label>Repita a nova senha <input type="password" name="confirm" required minlength="8" autocomplete="new-password" /></label>
+        <button type="submit" class="primary">Salvar nova senha</button>
+        <p class="switch"><a href="#" id="resend-reset">Reenviar código</a> · <a href="#" data-go="login">Voltar</a></p>
       </form>
 
       <form id="register-form" class="auth-form hidden">
