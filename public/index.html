@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Organizador Semanal</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- ===== Telas de conta ===== -->
+  <section id="auth" class="auth hidden">
+    <div class="auth-card">
+      <h1>📅 Organizador Semanal</h1>
+      <p class="muted">Monte sua grade da semana com ajuda de uma IA e acompanhe sua meta diária de estudo.</p>
+
+      <form id="login-form" class="auth-form">
+        <h2>Entrar</h2>
+        <label>E-mail <input type="email" name="email" required autocomplete="email" /></label>
+        <label>Senha <input type="password" name="password" required autocomplete="current-password" /></label>
+        <button type="submit" class="primary">Entrar</button>
+        <p class="switch">Não tem conta? <a href="#" data-go="register">Criar conta</a></p>
+      </form>
+
+      <form id="register-form" class="auth-form hidden">
+        <h2>Criar conta</h2>
+        <label>Nome <input type="text" name="name" required maxlength="60" autocomplete="name" /></label>
+        <label>E-mail <input type="email" name="email" required autocomplete="email" /></label>
+        <label>Senha (mín. 8 caracteres) <input type="password" name="password" required minlength="8" autocomplete="new-password" /></label>
+        <button type="submit" class="primary">Criar conta</button>
+        <p class="switch">Já tem conta? <a href="#" data-go="login">Entrar</a></p>
+      </form>
+
+      <form id="verify-form" class="auth-form hidden">
+        <h2>Confirme seu e-mail</h2>
+        <p class="muted">Enviamos um código de 6 dígitos para <strong id="verify-email"></strong>.</p>
+        <label>Código <input type="text" name="code" required inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="one-time-code" /></label>
+        <button type="submit" class="primary">Confirmar</button>
+        <p class="switch"><a href="#" id="resend-code">Reenviar código</a> · <a href="#" data-go="login">Voltar</a></p>
+      </form>
+
+      <p id="auth-msg" class="msg"></p>
+    </div>
+  </section>
+
+  <!-- ===== Aplicativo ===== -->
+  <section id="app" class="hidden">
+    <header class="topbar">
+      <h1>📅 Organizador Semanal</h1>
+      <div class="topbar-right">
+        <span id="hello"></span>
+        <button id="logout" class="ghost">Sair</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <div class="left">
+        <section class="card goal-card">
+          <div class="goal-head">
+            <h2>🎯 Meta diária de estudo</h2>
+            <form id="goal-form" class="goal-form">
+              <input type="number" name="hours" min="0" max="16" step="0.25" required />
+              <span>horas por dia</span>
+              <button type="submit" class="small">Salvar</button>
+            </form>
+          </div>
+          <div id="goal-days" class="goal-days"></div>
+          <p class="muted tiny">Barra escura = estudo concluído · barra clara = estudo planejado na grade. Marque um bloco de estudo como concluído clicando nele.</p>
+        </section>
+
+        <section class="card">
+          <div class="grid-head">
+            <h2>🗓️ Grade da semana</h2>
+            <div class="legend" id="legend"></div>
+            <button id="new-event" class="small primary">+ Atividade</button>
+          </div>
+          <div id="grid" class="grid"></div>
+        </section>
+      </div>
+
+      <aside class="card chat">
+        <h2>🤖 Assistente de IA</h2>
+        <div id="chat-log" class="chat-log">
+          <div class="bubble assistant">Olá! Posso montar sua grade, encaixar horários de estudo para bater sua meta ou reorganizar a semana. Experimente: <em>"Trabalho de seg a sex das 9h às 18h, monte meus horários de estudo à noite."</em></div>
+        </div>
+        <form id="chat-form" class="chat-form">
+          <textarea name="msg" rows="2" placeholder="Peça algo para a IA…" required></textarea>
+          <button type="submit" class="primary">Enviar</button>
+        </form>
+      </aside>
+    </main>
+  </section>
+
+  <!-- ===== Modal de atividade ===== -->
+  <dialog id="event-dialog">
+    <form id="event-form" method="dialog">
+      <h2 id="event-dialog-title">Nova atividade</h2>
+      <label>Título <input type="text" name="title" required maxlength="80" /></label>
+      <label>Dia
+        <select name="day"></select>
+      </label>
+      <div class="row">
+        <label>Início <input type="time" name="start" required /></label>
+        <label>Fim <input type="time" name="end" required /></label>
+      </div>
+      <label>Categoria
+        <select name="category"></select>
+      </label>
+      <label class="check hidden" id="done-wrap"><input type="checkbox" name="done" /> Concluída nesta semana</label>
+      <p id="event-msg" class="msg"></p>
+      <div class="dialog-actions">
+        <button type="button" id="delete-event" class="danger hidden">Excluir</button>
+        <span class="spacer"></span>
+        <button type="button" id="cancel-event" class="ghost">Cancelar</button>
+        <button type="submit" class="primary">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

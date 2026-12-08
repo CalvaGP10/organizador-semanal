@@ -1,0 +1,22 @@
+{
+  "name": "organizador-semanal",
+  "version": "1.0.0",
+  "description": "Organizador de grade semanal com assistente de IA e meta diária de estudo",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --watch --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/server.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "nodemailer": "^10.6.4",
+    "zod": "^4.6.7"
+  }
+}
